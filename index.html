@@ -1,0 +1,1207 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Simulador V2X Convergente | ETSI C-ITS · 3GPP C-V2X + MEC · VLC</title>
+<style>
+  :root {
+    --bg: #0f172a;
+    --panel: #1e293b;
+    --panel-border: #334155;
+    --text: #f8fafc;
+    --muted: #94a3b8;
+    --accent: #38bdf8;
+    --green: #10b981;
+    --amber: #f59e0b;
+    --red: #ef4444;
+    --purple: #a855f7;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    line-height: 1.45;
+    padding: 16px;
+  }
+  .container { max-width: 1360px; margin: 0 auto; }
+  header {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+    padding-bottom: 14px;
+    border-bottom: 1px solid var(--panel-border);
+    margin-bottom: 16px;
+  }
+  header h1 { font-size: 1.35rem; font-weight: 700; color: #fff; }
+  header p { font-size: 0.85rem; color: var(--muted); }
+  .badge-header {
+    background: rgba(56, 189, 248, 0.15);
+    border: 1px solid rgba(56, 189, 248, 0.4);
+    color: var(--accent);
+    padding: 6px 12px;
+    border-radius: 999px;
+    font-size: 0.78rem;
+    font-weight: 600;
+  }
+
+  /* Controls Panel */
+  .controls-grid {
+    display: grid;
+    grid-template-columns: 1.4fr 1fr 1fr;
+    gap: 14px;
+    margin-bottom: 16px;
+  }
+  @media (max-width: 1024px) { .controls-grid { grid-template-columns: 1fr; } }
+  .card {
+    background: var(--panel);
+    border: 1px solid var(--panel-border);
+    border-radius: 12px;
+    padding: 14px;
+  }
+  .card-title {
+    font-size: 0.78rem;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: var(--muted);
+    margin-bottom: 10px;
+    font-weight: 700;
+  }
+  .mode-buttons {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .mode-btn {
+    background: #0f172a;
+    border: 1px solid var(--panel-border);
+    color: var(--text);
+    padding: 9px 12px;
+    border-radius: 8px;
+    text-align: left;
+    cursor: pointer;
+    font-size: 0.84rem;
+    transition: all 0.18s;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+  .mode-btn:hover { border-color: var(--accent); }
+  .mode-btn.active {
+    background: rgba(56, 189, 248, 0.15);
+    border-color: var(--accent);
+    font-weight: 600;
+  }
+  .mode-btn.active.winner {
+    background: rgba(16, 185, 129, 0.15);
+    border-color: var(--green);
+  }
+  .tag {
+    font-size: 0.7rem;
+    padding: 2px 7px;
+    border-radius: 4px;
+    font-weight: 700;
+  }
+  .tag-red { background: rgba(239, 68, 68, 0.2); color: #fca5a5; }
+  .tag-amber { background: rgba(245, 158, 11, 0.2); color: #fcd34d; }
+  .tag-green { background: rgba(16, 185, 129, 0.2); color: #6ee7b7; }
+
+  .slider-group { margin-bottom: 12px; }
+  .slider-group:last-child { margin-bottom: 0; }
+  .slider-label {
+    display: flex;
+    justify-content: space-between;
+    font-size: 0.82rem;
+    margin-bottom: 4px;
+  }
+  .slider-label span:last-child { font-weight: 700; color: var(--accent); }
+  input[type="range"] {
+    width: 100%;
+    accent-color: var(--accent);
+    cursor: pointer;
+  }
+
+  .action-buttons {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .btn {
+    border: none;
+    border-radius: 8px;
+    padding: 10px 14px;
+    font-size: 0.85rem;
+    font-weight: 700;
+    cursor: pointer;
+    transition: transform 0.1s, opacity 0.15s;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+  }
+  .btn:active { transform: scale(0.98); }
+  .btn-danger { background: var(--red); color: #fff; }
+  .btn-danger:hover { opacity: 0.92; }
+  .btn-tunnel { background: #334155; color: #fff; border: 1px solid #475569; }
+  .btn-tunnel.active { background: var(--amber); color: #0f172a; border-color: var(--amber); }
+  .btn-row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .btn-secondary { background: #0f172a; color: var(--text); border: 1px solid var(--panel-border); font-size: 0.8rem; }
+  .btn-secondary:hover { border-color: var(--accent); }
+  .btn-export { background: rgba(16, 185, 129, 0.2); color: #6ee7b7; border: 1px solid var(--green); font-size: 0.8rem; }
+  .btn-export:hover { background: rgba(16, 185, 129, 0.3); }
+
+  /* KPI Strip */
+  .kpi-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 12px;
+    margin-bottom: 16px;
+  }
+  @media (max-width: 900px) { .kpi-grid { grid-template-columns: repeat(2, 1fr); } }
+  .kpi-card {
+    background: var(--panel);
+    border: 1px solid var(--panel-border);
+    border-radius: 10px;
+    padding: 12px 14px;
+  }
+  .kpi-label { font-size: 0.75rem; color: var(--muted); }
+  .kpi-value { font-size: 1.35rem; font-weight: 800; margin: 2px 0; font-variant-numeric: tabular-nums; }
+  .kpi-sub { font-size: 0.74rem; color: var(--muted); }
+
+  /* Simulation Canvas */
+  .sim-wrapper {
+    background: var(--panel);
+    border: 1px solid var(--panel-border);
+    border-radius: 12px;
+    padding: 12px;
+    margin-bottom: 16px;
+  }
+  .sim-header {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 8px;
+    gap: 8px;
+  }
+  .legend { display: flex; flex-wrap: wrap; gap: 14px; font-size: 0.78rem; color: var(--muted); }
+  .legend-item { display: flex; align-items: center; gap: 6px; }
+  .dot { width: 10px; height: 10px; border-radius: 50%; display: inline-block; }
+  canvas#roadCanvas {
+    width: 100%;
+    height: 245px;
+    border-radius: 8px;
+    background: #0b1120;
+    display: block;
+  }
+
+  /* Charts Grid */
+  .charts-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 14px;
+  }
+  @media (max-width: 1024px) { .charts-grid { grid-template-columns: 1fr; } }
+  .chart-card {
+    background: var(--panel);
+    border: 1px solid var(--panel-border);
+    border-radius: 12px;
+    padding: 12px;
+  }
+  .chart-card h3 { font-size: 0.85rem; margin-bottom: 8px; color: #e2e8f0; }
+  canvas.chart-canvas {
+    width: 100%;
+    height: 210px;
+    background: #0f172a;
+    border-radius: 8px;
+    display: block;
+  }
+  footer {
+    margin-top: 16px;
+    text-align: center;
+    font-size: 0.76rem;
+    color: var(--muted);
+  }
+</style>
+</head>
+<body>
+<div class="container">
+  <header>
+    <div>
+      <h1>Simulador Interactivo de Arquitectura Vehicular Convergente (V2X / C-ITS)</h1>
+      <p>Validación dinámica de pelotón CACC, congestión MAC (5,9 GHz) y redundancia óptica VLC en túneles sin GNSS/5G</p>
+    </div>
+    <div class="badge-header">ETSI EN 302 665 · 3GPP C-V2X (PC5+Uu) + MEC · IEEE 802.15.7 VLC</div>
+  </header>
+
+  <div class="controls-grid">
+    <!-- Architecture Selector -->
+    <div class="card">
+      <div class="card-title">1. Arquitectura de Comunicaciones a Evaluar</div>
+      <div class="mode-buttons">
+        <button class="mode-btn" id="btn-human" onclick="setMode('human')">
+          <span>👤 Conductores Humanos (Sin V2X)</span>
+          <span class="tag tag-red">Retardo ~1,4 s</span>
+        </button>
+        <button class="mode-btn" id="btn-itsg5" onclick="setMode('itsg5')">
+          <span>📡 Solo ETSI ITS-G5 (802.11p CSMA/CA)</span>
+          <span class="tag tag-amber">Colisiones en atasco</span>
+        </button>
+        <button class="mode-btn active winner" id="btn-convergent" onclick="setMode('convergent')">
+          <span>🚀 Arquitectura Ganadora (C-ITS + C-V2X + MEC + VLC)</span>
+          <span class="tag tag-green">E2E ≤ 15 ms</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- Physical Parameters -->
+    <div class="card">
+      <div class="card-title">2. Parámetros Físicos y de Canal (5,9 GHz)</div>
+      <div class="slider-group">
+        <div class="slider-label">
+          <span>Velocidad Crucero Pelotón (v₀):</span>
+          <span id="val-speed">120 km/h</span>
+        </div>
+        <input type="range" id="slider-speed" min="80" max="140" step="5" value="120" oninput="updateParams()">
+      </div>
+      <div class="slider-group">
+        <div class="slider-label">
+          <span>Densidad de Vehículos en Rango (N):</span>
+          <span id="val-density">200 veh</span>
+        </div>
+        <input type="range" id="slider-density" min="20" max="300" step="10" value="200" oninput="updateParams()">
+      </div>
+      <div style="font-size:0.76rem; color:var(--muted); margin-top:8px;">
+        Separación inicial en pelotón: <strong style="color:#fff;">16,0 m</strong> (a 120 km/h equivale a 0,48 s de brecha temporal CACC).
+      </div>
+    </div>
+
+    <!-- Actions -->
+    <div class="card">
+      <div class="card-title">3. Eventos de Prueba y Exportación</div>
+      <div class="action-buttons">
+        <button class="btn btn-danger" onclick="triggerBrake()">🚨 Simular Frenada de Emergencia (Vehículo 1)</button>
+        <button class="btn btn-tunnel" id="btn-tunnel" onclick="toggleTunnel()">🚇 Entrar en Túnel (Cortar GNSS y 5G Uu)</button>
+        <div class="btn-row">
+          <button class="btn btn-secondary" onclick="resetSim()">↺ Reiniciar</button>
+          <button class="btn btn-export" onclick="exportChartsPNG()">📸 Descargar Gráficas PNG</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Live Telemetry KPIs -->
+  <div class="kpi-grid">
+    <div class="kpi-card">
+      <div class="kpi-label">Latencia Extremo a Extremo (E2E)</div>
+      <div class="kpi-value" id="kpi-latency" style="color:var(--green);">9,4 ms</div>
+      <div class="kpi-sub" id="kpi-latency-sub">Objetivo CACC: ≤ 15,0 ms (Cumple)</div>
+    </div>
+    <div class="kpi-card">
+      <div class="kpi-label">Fiabilidad de Entrega (PRR)</div>
+      <div class="kpi-value" id="kpi-prr" style="color:var(--green);">99,94 %</div>
+      <div class="kpi-sub" id="kpi-prr-sub">Objetivo URLLC: > 99,90 %</div>
+    </div>
+    <div class="kpi-card">
+      <div class="kpi-label">Desplazamiento Doppler (f_d)</div>
+      <div class="kpi-value" id="kpi-doppler" style="color:var(--accent);">656 Hz</div>
+      <div class="kpi-sub" id="kpi-doppler-sub">Relativo opuesto: 1311 Hz · T_c ≈ 0,32 ms</div>
+    </div>
+    <div class="kpi-card">
+      <div class="kpi-label">Interfaces Activas y Posición</div>
+      <div class="kpi-value" id="kpi-links" style="font-size:0.98rem; padding-top:4px; color:#fff;">PC5 + 5G Uu/MEC + VLC</div>
+      <div class="kpi-sub" id="kpi-pos-sub">GNSS-RTK + IMU activo (Error < 0,5 m)</div>
+    </div>
+  </div>
+
+  <!-- Road Simulation Canvas -->
+  <div class="sim-wrapper">
+    <div class="sim-header">
+      <div class="card-title" style="margin:0;">Escenario Dinámico en Tiempo Real (Pelotón de 4 Vehículos)</div>
+      <div class="legend">
+        <div class="legend-item"><span class="dot" style="background:#38bdf8;"></span>Enlace Directo PC5 (5,9 GHz)</div>
+        <div class="legend-item"><span class="dot" style="background:#10b981;"></span>Supervisión 5G Uu + MEC</div>
+        <div class="legend-item"><span class="dot" style="background:#f59e0b;"></span>Respaldo Óptico VLC (LED)</div>
+        <div class="legend-item"><span class="dot" style="background:#ef4444;"></span>Frenada / Colisión Paquetes</div>
+      </div>
+    </div>
+    <canvas id="roadCanvas"></canvas>
+  </div>
+
+  <!-- 3 Scientific Charts -->
+  <div class="charts-grid">
+    <div class="chart-card">
+      <h3>1. Cinemática de Velocidad del Pelotón v(t) [km/h]</h3>
+      <canvas id="chartSpeed" class="chart-canvas"></canvas>
+    </div>
+    <div class="chart-card">
+      <h3>2. Distancia Intervehicular Δd(t) [m] (Umbral Colisión = 0 m)</h3>
+      <canvas id="chartDist" class="chart-canvas"></canvas>
+    </div>
+    <div class="chart-card">
+      <h3>3. Escalabilidad MAC: PRR (%) vs. Densidad de Tráfico (N)</h3>
+      <canvas id="chartMac" class="chart-canvas"></canvas>
+    </div>
+  </div>
+
+  <footer>
+    Proyecto de Ingeniería de Telecomunicaciones · Arquitectura Vehicular Conectada (ETSI C-ITS / 3GPP C-V2X + MEC / VLC)
+  </footer>
+</div>
+
+<script>
+// ================= STATE & PARAMETERS =================
+let mode = 'convergent'; // 'human' | 'itsg5' | 'convergent'
+let inTunnel = false;
+let v0_kmh = 120;
+let densityN = 200;
+
+let simTime = 0;
+let brakeTriggered = false;
+let brakeTime = null;
+let collisionOccurred = false;
+let roadOffset = 0;
+let pulsePhase = 0;
+
+// Vehicles array: index 0 = Leader (V1), 1 = V2, 2 = V3, 3 = V4
+const CAR_LENGTH = 4.6; // meters
+const INITIAL_GAP = 16.0; // meters
+let cars = [];
+
+// Time-series history for charts (max 14 seconds window)
+const MAX_HISTORY = 280; // at 20 Hz sampling = 14s
+let history = [];
+let sampleAcc = 0;
+
+function initCars() {
+  const v0 = v0_kmh / 3.6;
+  cars = [
+    { id: 'V1 (Líder)', x: 0, v: v0, a: 0, braking: false, reactionTimer: 0, color: '#3b82f6', crashed: false },
+    { id: 'V2', x: -(CAR_LENGTH + INITIAL_GAP), v: v0, a: 0, braking: false, reactionTimer: 0, color: '#0ea5e9', crashed: false },
+    { id: 'V3', x: -2 * (CAR_LENGTH + INITIAL_GAP), v: v0, a: 0, braking: false, reactionTimer: 0, color: '#14b8a6', crashed: false },
+    { id: 'V4', x: -3 * (CAR_LENGTH + INITIAL_GAP), v: v0, a: 0, braking: false, reactionTimer: 0, color: '#6366f1', crashed: false }
+  ];
+  simTime = 0;
+  brakeTriggered = false;
+  brakeTime = null;
+  collisionOccurred = false;
+  history = [];
+  sampleAcc = 0;
+  recordHistoryPoint();
+}
+
+// ================= NETWORK & PHYSICS MODELS =================
+function computeMetrics() {
+  const v_ms = v0_kmh / 3.6;
+  const fc = 5.9e9;
+  const c = 3e8;
+  const fd = (v_ms / c) * fc;
+  const fd_opp = (2 * v_ms / c) * fc;
+  const tc_ms = (0.423 / fd_opp) * 1000;
+
+  let prr = 99.95;
+  let latency_ms = 10.0;
+
+  if (mode === 'human') {
+    prr = 0;
+    latency_ms = 1400;
+  } else if (mode === 'itsg5') {
+    // CSMA/CA degrades sharply with N due to hidden nodes & collisions
+    prr = Math.max(48.0, 99.85 * Math.exp(-Math.pow(densityN / 245, 2.3)));
+    latency_ms = 4.5 + 0.00075 * Math.pow(densityN, 2);
+    if (inTunnel) {
+      // Without VLC, multipath inside tunnel degrades 5.9 GHz slightly more
+      prr = Math.max(40.0, prr - 6.5);
+      latency_ms += 5.0;
+    }
+  } else if (mode === 'convergent') {
+    // 3GPP C-V2X PC5 SB-SPS + MEC + VLC optical backup
+    if (inTunnel) {
+      // VLC optical backup takes primary ultra-low latency role (< 5 ms) alongside PC5
+      prr = 99.96;
+      latency_ms = 4.2 + (densityN / 300) * 1.1; // Immune to RF congestion
+    } else {
+      prr = Math.max(99.91, 99.98 - 0.00022 * densityN);
+      latency_ms = 7.8 + (densityN / 300) * 4.4; // Stays <= 12.2 ms even at N=300
+    }
+  }
+
+  return { prr, latency_ms, fd, fd_opp, tc_ms };
+}
+
+function updateKPIs() {
+  const m = computeMetrics();
+  const latEl = document.getElementById('kpi-latency');
+  const latSub = document.getElementById('kpi-latency-sub');
+  const prrEl = document.getElementById('kpi-prr');
+  const prrSub = document.getElementById('kpi-prr-sub');
+  const dopEl = document.getElementById('kpi-doppler');
+  const dopSub = document.getElementById('kpi-doppler-sub');
+  const linksEl = document.getElementById('kpi-links');
+  const posSub = document.getElementById('kpi-pos-sub');
+
+  if (mode === 'human') {
+    latEl.textContent = '1.400 ms';
+    latEl.style.color = 'var(--red)';
+    latSub.textContent = 'Reacción biológica humana (Incumple ≤ 15 ms)';
+    prrEl.textContent = 'N/A (Visual)';
+    prrEl.style.color = 'var(--red)';
+    prrSub.textContent = 'Sin enlace inalámbrico entre vehículos';
+    linksEl.textContent = 'Solo sensores visuales / Radar local';
+    posSub.textContent = 'Sin posicionamiento cooperativo';
+  } else {
+    latEl.textContent = m.latency_ms.toFixed(1).replace('.', ',') + ' ms';
+    if (m.latency_ms <= 15.0) {
+      latEl.style.color = 'var(--green)';
+      latSub.textContent = 'Objetivo CACC: ≤ 15,0 ms (Cumple)';
+    } else {
+      latEl.style.color = 'var(--red)';
+      latSub.textContent = '¡ALERTA! Supera umbral crítico de 15,0 ms';
+    }
+
+    prrEl.textContent = m.prr.toFixed(2).replace('.', ',') + ' %';
+    if (m.prr >= 99.9) {
+      prrEl.style.color = 'var(--green)';
+      prrSub.textContent = 'Objetivo URLLC: > 99,90 % (Cumple)';
+    } else {
+      prrEl.style.color = m.prr > 90 ? 'var(--amber)' : 'var(--red)';
+      prrSub.textContent = 'Pérdida de paquetes por colisión MAC';
+    }
+
+    if (mode === 'itsg5') {
+      linksEl.textContent = 'ETSI ITS-G5 (5,9 GHz CSMA/CA)';
+      posSub.textContent = inTunnel ? 'Túnel: Sin GNSS ni respaldo óptico' : 'GNSS estándar (Error ~2-3 m)';
+    } else {
+      if (inTunnel) {
+        linksEl.textContent = 'PC5 + VLC Óptico ACTIVO (Túnel)';
+        linksEl.style.color = 'var(--amber)';
+        posSub.textContent = 'Sin GNSS/5G Uu · Guiado por IMU + Balizas LED VLC';
+      } else {
+        linksEl.textContent = 'PC5 + 5G Uu/MEC + VLC (Standby)';
+        linksEl.style.color = '#fff';
+        posSub.textContent = 'GNSS-RTK + IMU activo (Error < 0,5 m)';
+      }
+    }
+  }
+
+  dopEl.textContent = Math.round(m.fd) + ' Hz';
+  dopSub.textContent = `Relativo opuesto: ${Math.round(m.fd_opp)} Hz · T_c ≈ ${m.tc_ms.toFixed(2).replace('.', ',')} ms`;
+}
+
+// ================= SIMULATION STEP =================
+function stepPhysics(dt) {
+  simTime += dt;
+  const m = computeMetrics();
+  const v_target = 40 / 3.6; // Brake down to 40 km/h (11.11 m/s)
+
+  // Leader (V1) logic
+  if (brakeTriggered && !cars[0].crashed) {
+    if (cars[0].v > v_target) {
+      cars[0].a = -6.5;
+      cars[0].braking = true;
+    } else {
+      cars[0].v = v_target;
+      cars[0].a = 0;
+      cars[0].braking = false;
+    }
+  }
+
+  // Followers (V2, V3, V4) logic
+  for (let i = 1; i < cars.length; i++) {
+    const car = cars[i];
+    const lead = cars[i - 1];
+    if (car.crashed) continue;
+
+    const gap = lead.x - CAR_LENGTH - car.x;
+
+    if (mode === 'human') {
+      // Human reacts sequentially to the car immediately ahead with 1.35s delay + over-braking
+      if (lead.braking || (brakeTriggered && (simTime - brakeTime) >= i * 1.35)) {
+        car.reactionTimer += dt;
+        if (car.reactionTimer >= 1.35) {
+          if (car.v > v_target) {
+            // Accordion amplification: each human brakes harder due to late reaction
+            const decel = Math.min(8.8, 6.5 + i * 0.75);
+            car.a = -decel;
+            car.braking = true;
+          } else {
+            car.v = v_target;
+            car.a = 0;
+            car.braking = false;
+          }
+        }
+      }
+    } else if (mode === 'itsg5') {
+      // Direct V2V broadcast, but suffers packet loss & latency spikes at high N
+      if (brakeTriggered) {
+        const effectiveDelay = (m.latency_ms / 1000) + (m.prr < 92 ? (100 - m.prr) * 0.016 : 0);
+        if ((simTime - brakeTime) >= effectiveDelay) {
+          if (car.v > v_target) {
+            const decel = m.prr < 85 ? (6.5 + i * 0.45) : 6.5;
+            car.a = -decel;
+            car.braking = true;
+          } else {
+            car.v = v_target;
+            car.a = 0;
+            car.braking = false;
+          }
+        }
+      }
+    } else if (mode === 'convergent') {
+      // C-ITS + C-V2X PC5 + VLC: deterministic <= 15ms arrival to ALL followers simultaneously
+      if (brakeTriggered) {
+        const netDelay = m.latency_ms / 1000;
+        if ((simTime - brakeTime) >= netDelay) {
+          if (car.v > v_target) {
+            car.a = -6.5; // Synchronized CACC braking
+            car.braking = true;
+          } else {
+            car.v = v_target;
+            car.a = 0;
+            car.braking = false;
+          }
+        }
+      }
+    }
+
+    // Check physical collision
+    if (gap <= 0.1) {
+      car.x = lead.x - CAR_LENGTH;
+      car.v = lead.v;
+      car.a = 0;
+      car.crashed = true;
+      collisionOccurred = true;
+    }
+  }
+
+  // Integrate velocity & position
+  for (let i = 0; i < cars.length; i++) {
+    if (!cars[i].crashed) {
+      cars[i].v = Math.max(0, cars[i].v + cars[i].a * dt);
+      cars[i].x += cars[i].v * dt;
+    }
+  }
+
+  roadOffset = (roadOffset + cars[0].v * dt * 14) % 80;
+  pulsePhase = (pulsePhase + dt * 3.2) % 1;
+
+  sampleAcc += dt;
+  if (sampleAcc >= 0.05) {
+    sampleAcc = 0;
+    recordHistoryPoint();
+  }
+}
+
+function recordHistoryPoint() {
+  if (history.length >= MAX_HISTORY) history.shift();
+  history.push({
+    t: simTime,
+    v: cars.map(c => c.v * 3.6),
+    d: [
+      Math.max(0, cars[0].x - CAR_LENGTH - cars[1].x),
+      Math.max(0, cars[1].x - CAR_LENGTH - cars[2].x),
+      Math.max(0, cars[2].x - CAR_LENGTH - cars[3].x)
+    ]
+  });
+}
+
+// ================= RENDERING: ROAD & TUNNEL CANVAS =================
+function drawRoadScene() {
+  const canvas = document.getElementById('roadCanvas');
+  const dpr = window.devicePixelRatio || 1;
+  const rect = canvas.getBoundingClientRect();
+  if (canvas.width !== rect.width * dpr || canvas.height !== rect.height * dpr) {
+    canvas.width = rect.width * dpr;
+    canvas.height = rect.height * dpr;
+  }
+  const ctx = canvas.getContext('2d');
+  ctx.save();
+  ctx.scale(dpr, dpr);
+  const W = rect.width;
+  const H = rect.height;
+
+  // Sky / Environment background
+  ctx.fillStyle = inTunnel ? '#090d16' : '#0f172a';
+  ctx.fillRect(0, 0, W, H);
+
+  // Tunnel structure vs Open Highway infrastructure
+  const roadTop = 105;
+  const roadH = 105;
+
+  if (inTunnel) {
+    // Tunnel arch ceiling & walls
+    ctx.fillStyle = '#1e293b';
+    ctx.fillRect(0, 12, W, roadTop - 12);
+    ctx.strokeStyle = '#f59e0b';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(0, 12); ctx.lineTo(W, 12);
+    ctx.stroke();
+
+    // Tunnel status banner
+    ctx.fillStyle = 'rgba(245, 158, 11, 0.16)';
+    ctx.fillRect(14, 18, 430, 24);
+    ctx.fillStyle = '#fbbf24';
+    ctx.font = 'bold 11px sans-serif';
+    ctx.fillText('🚇 INTERIOR DE TÚNEL: GNSS OFF · 5G Uu OFF · BALIZAS ÓPTICAS VLC ACTIVAS', 22, 34);
+
+    // Overhead LED Tunnel Luminaires emitting VLC cones
+    const lampSpacing = 140;
+    for (let lx = 90 - (roadOffset % lampSpacing); lx < W; lx += lampSpacing) {
+      // Luminaire fixture
+      ctx.fillStyle = '#fef08a';
+      ctx.fillRect(lx - 14, 44, 28, 5);
+      // Downward VLC optical cone
+      const grad = ctx.createLinearGradient(lx, 49, lx, roadTop + 45);
+      grad.addColorStop(0, 'rgba(250, 204, 21, 0.25)');
+      grad.addColorStop(1, 'rgba(250, 204, 21, 0.0)');
+      ctx.fillStyle = grad;
+      ctx.beginPath();
+      ctx.moveTo(lx - 12, 49);
+      ctx.lineTo(lx + 12, 49);
+      ctx.lineTo(lx + 58, roadTop + 45);
+      ctx.lineTo(lx - 58, roadTop + 45);
+      ctx.closePath();
+      ctx.fill();
+    }
+  } else {
+    // Open Sky: GNSS Satellite icon & 5G gNodeB + MEC Tower
+    ctx.fillStyle = '#64748b';
+    ctx.font = '11px sans-serif';
+    ctx.fillText('🛰️ Constelación GNSS-RTK (< 0,5 m)', 18, 28);
+
+    // 5G gNodeB + MEC Server on roadside
+    const towerX = W - 150;
+    ctx.strokeStyle = '#94a3b8';
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.moveTo(towerX, roadTop);
+    ctx.lineTo(towerX, 26);
+    ctx.stroke();
+
+    // Antenna panels
+    ctx.fillStyle = '#e2e8f0';
+    ctx.fillRect(towerX - 8, 22, 16, 12);
+
+    // MEC Server box at base
+    ctx.fillStyle = '#10b981';
+    ctx.fillRect(towerX + 10, roadTop - 28, 26, 28);
+    ctx.fillStyle = '#ecfdf5';
+    ctx.font = 'bold 10px sans-serif';
+    ctx.fillText('5G gNodeB + Servidor MEC', towerX - 55, 16);
+    ctx.fillText('LDM < 20ms', towerX + 40, roadTop - 10);
+  }
+
+  // Asphalt Road
+  ctx.fillStyle = '#1e293b';
+  ctx.fillRect(0, roadTop, W, roadH);
+  ctx.strokeStyle = '#475569';
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.moveTo(0, roadTop); ctx.lineTo(W, roadTop);
+  ctx.moveTo(0, roadTop + roadH); ctx.lineTo(W, roadTop + roadH);
+  ctx.stroke();
+
+  // Moving dashed lane divider
+  ctx.strokeStyle = '#94a3b8';
+  ctx.lineWidth = 2;
+  ctx.setLineDash([28, 24]);
+  ctx.lineDashOffset = roadOffset;
+  ctx.beginPath();
+  ctx.moveTo(0, roadTop + roadH / 2);
+  ctx.lineTo(W, roadTop + roadH / 2);
+  ctx.stroke();
+  ctx.setLineDash([]);
+
+  // Map vehicle world coordinates relative to Leader (V1 fixed near right side of screen)
+  const scalePxPerMeter = Math.min(11.5, (W - 220) / 78);
+  const leaderScreenX = W - 190;
+  const laneY = roadTop + 56;
+
+  const carPositions = cars.map(c => {
+    const dx = c.x - cars[0].x; // negative for followers
+    return {
+      ...c,
+      sx: leaderScreenX + dx * scalePxPerMeter,
+      sy: laneY
+    };
+  });
+
+  // Draw 5G Uu link if outside tunnel and convergent mode
+  if (!inTunnel && mode === 'convergent') {
+    const towerX = W - 150;
+    ctx.strokeStyle = 'rgba(16, 185, 129, 0.35)';
+    ctx.lineWidth = 1.5;
+    ctx.setLineDash([5, 5]);
+    carPositions.forEach(cp => {
+      ctx.beginPath();
+      ctx.moveTo(towerX, 34);
+      ctx.lineTo(cp.sx + 24, cp.sy);
+      ctx.stroke();
+    });
+    ctx.setLineDash([]);
+  }
+
+  // Draw PC5 Radio Waves from Leader (V1)
+  if (mode !== 'human') {
+    const m = computeMetrics();
+    const waveColor = (mode === 'itsg5' && m.prr < 85) ? '239, 68, 68' : '56, 189, 248';
+    for (let r = 0; r < 3; r++) {
+      const rad = ((pulsePhase + r / 3) % 1) * (W * 0.65);
+      const alpha = (1 - rad / (W * 0.65)) * 0.55;
+      ctx.strokeStyle = `rgba(${waveColor}, ${alpha})`;
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.arc(carPositions[0].sx + 24, carPositions[0].sy + 12, rad, Math.PI * 0.75, Math.PI * 1.25);
+      ctx.stroke();
+    }
+  }
+
+  // Draw VLC Taillight Cones (in convergent mode, especially bright in tunnel or braking)
+  if (mode === 'convergent') {
+    for (let i = 0; i < carPositions.length - 1; i++) {
+      const frontCar = carPositions[i];
+      const rearCar = carPositions[i + 1];
+      const coneAlpha = (inTunnel || frontCar.braking) ? 0.38 : 0.14;
+      const grad = ctx.createLinearGradient(frontCar.sx, frontCar.sy + 14, rearCar.sx + 52, rearCar.sy + 14);
+      grad.addColorStop(0, `rgba(245, 158, 11, ${coneAlpha})`);
+      grad.addColorStop(1, 'rgba(245, 158, 11, 0.02)');
+      ctx.fillStyle = grad;
+      ctx.beginPath();
+      ctx.moveTo(frontCar.sx, frontCar.sy + 8);
+      ctx.lineTo(frontCar.sx, frontCar.sy + 20);
+      ctx.lineTo(rearCar.sx + 52, rearCar.sy + 28);
+      ctx.lineTo(rearCar.sx + 52, rearCar.sy + 0);
+      ctx.closePath();
+      ctx.fill();
+    }
+  }
+
+  // Draw Vehicles
+  const carW = 52;
+  const carH = 26;
+  carPositions.forEach((cp, idx) => {
+    // Shadow
+    ctx.fillStyle = 'rgba(0,0,0,0.4)';
+    ctx.fillRect(cp.sx + 2, cp.sy + carH - 2, carW, 5);
+
+    // Body
+    ctx.fillStyle = cp.crashed ? '#ef4444' : cp.color;
+    ctx.beginPath();
+    ctx.roundRect(cp.sx, cp.sy, carW, carH, 6);
+    ctx.fill();
+
+    // Windshield
+    ctx.fillStyle = '#0f172a';
+    ctx.fillRect(cp.sx + 30, cp.sy + 4, 12, carH - 8);
+
+    // Headlights (front = right)
+    ctx.fillStyle = '#fef08a';
+    ctx.fillRect(cp.sx + carW - 3, cp.sy + 3, 3, 5);
+    ctx.fillRect(cp.sx + carW - 3, cp.sy + carH - 8, 3, 5);
+
+    // Brake lights (rear = left)
+    if (cp.braking || cp.crashed) {
+      ctx.fillStyle = '#ff1e1e';
+      ctx.shadowColor = '#ef4444';
+      ctx.shadowBlur = 10;
+      ctx.fillRect(cp.sx - 2, cp.sy + 2, 4, 7);
+      ctx.fillRect(cp.sx - 2, cp.sy + carH - 9, 4, 7);
+      ctx.shadowBlur = 0;
+    }
+
+    // Label & Speed above car
+    ctx.fillStyle = '#f8fafc';
+    ctx.font = 'bold 11px sans-serif';
+    ctx.fillText(cp.id, cp.sx, cp.sy - 18);
+    ctx.fillStyle = cp.braking ? '#fca5a5' : '#94a3b8';
+    ctx.font = '10px monospace';
+    ctx.fillText(`${Math.round(cp.v * 3.6)} km/h`, cp.sx, cp.sy - 6);
+
+    // Gap bracket to preceding car
+    if (idx > 0) {
+      const lead = carPositions[idx - 1];
+      const gapMeters = Math.max(0, cars[idx - 1].x - CAR_LENGTH - cars[idx].x);
+      const midX = (cp.sx + carW + lead.sx) / 2;
+      ctx.strokeStyle = gapMeters < 4 ? '#ef4444' : '#10b981';
+      ctx.lineWidth = 1.2;
+      ctx.beginPath();
+      ctx.moveTo(cp.sx + carW + 3, cp.sy + carH + 10);
+      ctx.lineTo(lead.sx - 3, cp.sy + carH + 10);
+      ctx.stroke();
+
+      ctx.fillStyle = gapMeters < 4 ? '#fca5a5' : '#6ee7b7';
+      ctx.font = 'bold 10px monospace';
+      ctx.textAlign = 'center';
+      ctx.fillText(cp.crashed ? '💥 COLISIÓN' : `${gapMeters.toFixed(1)} m`, midX, cp.sy + carH + 22);
+      ctx.textAlign = 'left';
+    }
+  });
+
+  // Obstacle warning ahead of Leader when braking
+  if (brakeTriggered) {
+    ctx.fillStyle = '#ef4444';
+    ctx.beginPath();
+    ctx.moveTo(leaderScreenX + 95, laneY + 2);
+    ctx.lineTo(leaderScreenX + 110, laneY + 24);
+    ctx.lineTo(leaderScreenX + 80, laneY + 24);
+    ctx.closePath();
+    ctx.fill();
+    ctx.fillStyle = '#fff';
+    ctx.font = 'bold 12px sans-serif';
+    ctx.fillText('!', leaderScreenX + 93, laneY + 21);
+    ctx.fillStyle = '#fca5a5';
+    ctx.font = 'bold 10px sans-serif';
+    ctx.fillText('OBSTÁCULO', leaderScreenX + 68, laneY - 6);
+  }
+
+  ctx.restore();
+}
+
+// ================= RENDERING: SCIENTIFIC CHARTS =================
+function renderChartSpeed(canvas, isExport = false) {
+  const ctx = canvas.getContext('2d');
+  const dpr = isExport ? 1 : (window.devicePixelRatio || 1);
+  if (!isExport) {
+    const rect = canvas.getBoundingClientRect();
+    canvas.width = rect.width * dpr;
+    canvas.height = rect.height * dpr;
+  }
+  ctx.save();
+  ctx.scale(dpr, dpr);
+  const W = canvas.width / dpr;
+  const H = canvas.height / dpr;
+
+  ctx.fillStyle = isExport ? '#ffffff' : '#0f172a';
+  ctx.fillRect(0, 0, W, H);
+
+  const pad = { l: 44, r: 16, t: 24, b: 28 };
+  const plotW = W - pad.l - pad.r;
+  const plotH = H - pad.t - pad.b;
+
+  // Grid & Axes
+  ctx.strokeStyle = isExport ? '#e2e8f0' : '#1e293b';
+  ctx.lineWidth = 1;
+  for (let v = 0; v <= 140; v += 35) {
+    const y = pad.t + plotH - (v / 145) * plotH;
+    ctx.beginPath(); ctx.moveTo(pad.l, y); ctx.lineTo(pad.l + plotW, y); ctx.stroke();
+    ctx.fillStyle = isExport ? '#475569' : '#94a3b8';
+    ctx.font = '10px monospace';
+    ctx.fillText(v, 8, y + 3);
+  }
+
+  if (isExport) {
+    ctx.fillStyle = '#0f172a';
+    ctx.font = 'bold 13px sans-serif';
+    ctx.fillText('1. Perfil de Velocidad del Pelotón v(t) [km/h]', pad.l, 16);
+  }
+
+  if (history.length > 1) {
+    const colors = ['#3b82f6', '#0ea5e9', '#10b981', '#a855f7'];
+    for (let cIdx = 0; cIdx < 4; cIdx++) {
+      ctx.strokeStyle = colors[cIdx];
+      ctx.lineWidth = cIdx === 0 ? 2.4 : 1.8;
+      ctx.beginPath();
+      history.forEach((pt, idx) => {
+        const x = pad.l + (idx / (MAX_HISTORY - 1)) * plotW;
+        const y = pad.t + plotH - (pt.v[cIdx] / 145) * plotH;
+        if (idx === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+      });
+      ctx.stroke();
+    }
+  }
+
+  // Legend
+  const labels = ['V1 (Líder)', 'V2', 'V3', 'V4'];
+  const colors = ['#3b82f6', '#0ea5e9', '#10b981', '#a855f7'];
+  let lx = pad.l + 6;
+  labels.forEach((lbl, i) => {
+    ctx.fillStyle = colors[i];
+    ctx.fillRect(lx, pad.t + 6, 10, 3);
+    ctx.fillStyle = isExport ? '#334155' : '#cbd5e1';
+    ctx.font = '10px sans-serif';
+    ctx.fillText(lbl, lx + 14, pad.t + 10);
+    lx += (i === 0 ? 68 : 34);
+  });
+
+  ctx.restore();
+}
+
+function renderChartDist(canvas, isExport = false) {
+  const ctx = canvas.getContext('2d');
+  const dpr = isExport ? 1 : (window.devicePixelRatio || 1);
+  if (!isExport) {
+    const rect = canvas.getBoundingClientRect();
+    canvas.width = rect.width * dpr;
+    canvas.height = rect.height * dpr;
+  }
+  ctx.save();
+  ctx.scale(dpr, dpr);
+  const W = canvas.width / dpr;
+  const H = canvas.height / dpr;
+
+  ctx.fillStyle = isExport ? '#ffffff' : '#0f172a';
+  ctx.fillRect(0, 0, W, H);
+
+  const pad = { l: 40, r: 16, t: 24, b: 28 };
+  const plotW = W - pad.l - pad.r;
+  const plotH = H - pad.t - pad.b;
+
+  for (let d = 0; d <= 24; d += 6) {
+    const y = pad.t + plotH - (d / 25) * plotH;
+    ctx.strokeStyle = d === 0 ? '#ef4444' : (isExport ? '#e2e8f0' : '#1e293b');
+    ctx.lineWidth = d === 0 ? 1.5 : 1;
+    ctx.beginPath(); ctx.moveTo(pad.l, y); ctx.lineTo(pad.l + plotW, y); ctx.stroke();
+    ctx.fillStyle = isExport ? '#475569' : '#94a3b8';
+    ctx.font = '10px monospace';
+    ctx.fillText(d + 'm', 8, y + 3);
+  }
+
+  if (isExport) {
+    ctx.fillStyle = '#0f172a';
+    ctx.font = 'bold 13px sans-serif';
+    ctx.fillText('2. Distancia Intervehicular Δd(t) [m] (0 m = Colisión)', pad.l, 16);
+  }
+
+  if (history.length > 1) {
+    const colors = ['#0ea5e9', '#10b981', '#a855f7'];
+    for (let gIdx = 0; gIdx < 3; gIdx++) {
+      ctx.strokeStyle = colors[gIdx];
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      history.forEach((pt, idx) => {
+        const x = pad.l + (idx / (MAX_HISTORY - 1)) * plotW;
+        const val = Math.min(25, pt.d[gIdx]);
+        const y = pad.t + plotH - (val / 25) * plotH;
+        if (idx === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+      });
+      ctx.stroke();
+    }
+  }
+
+  const labels = ['Δd(V1-V2)', 'Δd(V2-V3)', 'Δd(V3-V4)'];
+  const colors = ['#0ea5e9', '#10b981', '#a855f7'];
+  let lx = pad.l + 6;
+  labels.forEach((lbl, i) => {
+    ctx.fillStyle = colors[i];
+    ctx.fillRect(lx, pad.t + 6, 10, 3);
+    ctx.fillStyle = isExport ? '#334155' : '#cbd5e1';
+    ctx.font = '10px sans-serif';
+    ctx.fillText(lbl, lx + 14, pad.t + 10);
+    lx += 68;
+  });
+
+  ctx.restore();
+}
+
+function renderChartMac(canvas, isExport = false) {
+  const ctx = canvas.getContext('2d');
+  const dpr = isExport ? 1 : (window.devicePixelRatio || 1);
+  if (!isExport) {
+    const rect = canvas.getBoundingClientRect();
+    canvas.width = rect.width * dpr;
+    canvas.height = rect.height * dpr;
+  }
+  ctx.save();
+  ctx.scale(dpr, dpr);
+  const W = canvas.width / dpr;
+  const H = canvas.height / dpr;
+
+  ctx.fillStyle = isExport ? '#ffffff' : '#0f172a';
+  ctx.fillRect(0, 0, W, H);
+
+  const pad = { l: 44, r: 16, t: 24, b: 28 };
+  const plotW = W - pad.l - pad.r;
+  const plotH = H - pad.t - pad.b;
+
+  // Y axis: PRR from 40% to 100%
+  for (let p = 40; p <= 100; p += 15) {
+    const y = pad.t + plotH - ((p - 40) / 62) * plotH;
+    ctx.strokeStyle = isExport ? '#e2e8f0' : '#1e293b';
+    ctx.lineWidth = 1;
+    ctx.beginPath(); ctx.moveTo(pad.l, y); ctx.lineTo(pad.l + plotW, y); ctx.stroke();
+    ctx.fillStyle = isExport ? '#475569' : '#94a3b8';
+    ctx.font = '10px monospace';
+    ctx.fillText(p + '%', 6, y + 3);
+  }
+
+  // X axis labels
+  [50, 150, 250].forEach(n => {
+    const x = pad.l + ((n - 10) / 290) * plotW;
+    ctx.fillStyle = isExport ? '#475569' : '#94a3b8';
+    ctx.font = '10px monospace';
+    ctx.fillText(n + 'v', x - 10, H - 8);
+  });
+
+  if (isExport) {
+    ctx.fillStyle = '#0f172a';
+    ctx.font = 'bold 13px sans-serif';
+    ctx.fillText('3. Escalabilidad MAC: PRR (%) vs. Densidad de Vehículos (N)', pad.l, 16);
+  }
+
+  // Curve 1: ETSI ITS-G5 (CSMA/CA)
+  ctx.strokeStyle = '#f59e0b';
+  ctx.lineWidth = 2.2;
+  ctx.beginPath();
+  for (let n = 10; n <= 300; n += 5) {
+    const prr = Math.max(48.0, 99.85 * Math.exp(-Math.pow(n / 245, 2.3)));
+    const x = pad.l + ((n - 10) / 290) * plotW;
+    const y = pad.t + plotH - ((prr - 40) / 62) * plotH;
+    if (n === 10) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+  }
+  ctx.stroke();
+
+  // Curve 2: Convergent C-V2X SB-SPS + VLC
+  ctx.strokeStyle = '#10b981';
+  ctx.lineWidth = 2.4;
+  ctx.beginPath();
+  for (let n = 10; n <= 300; n += 5) {
+    const prr = Math.max(99.91, 99.98 - 0.00022 * n);
+    const x = pad.l + ((n - 10) / 290) * plotW;
+    const y = pad.t + plotH - ((prr - 40) / 62) * plotH;
+    if (n === 10) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+  }
+  ctx.stroke();
+
+  // Current Density Marker Line
+  const curX = pad.l + ((densityN - 10) / 290) * plotW;
+  ctx.strokeStyle = '#38bdf8';
+  ctx.setLineDash([4, 4]);
+  ctx.beginPath(); ctx.moveTo(curX, pad.t); ctx.lineTo(curX, pad.t + plotH); ctx.stroke();
+  ctx.setLineDash([]);
+
+  // Legend
+  ctx.fillStyle = '#10b981'; ctx.fillRect(pad.l + 6, pad.t + 8, 10, 3);
+  ctx.fillStyle = isExport ? '#334155' : '#cbd5e1'; ctx.font = '10px sans-serif';
+  ctx.fillText('C-V2X SB-SPS + VLC (>99,9%)', pad.l + 20, pad.t + 12);
+
+  ctx.fillStyle = '#f59e0b'; ctx.fillRect(pad.l + 6, pad.t + 22, 10, 3);
+  ctx.fillStyle = isExport ? '#334155' : '#cbd5e1';
+  ctx.fillText('ITS-G5 CSMA/CA (Colisiones)', pad.l + 20, pad.t + 26);
+
+  ctx.restore();
+}
+
+// ================= EXPORT HIGH-RES PNG FOR REPORT =================
+function exportChartsPNG() {
+  const expCanvas = document.createElement('canvas');
+  expCanvas.width = 1400;
+  expCanvas.height = 920;
+  const ctx = expCanvas.getContext('2d');
+
+  // Pure white background for academic report
+  ctx.fillStyle = '#ffffff';
+  ctx.fillRect(0, 0, expCanvas.width, expCanvas.height);
+
+  // Header
+  ctx.fillStyle = '#0f172a';
+  ctx.font = 'bold 22px sans-serif';
+  ctx.fillText('Resultados de Simulación: Arquitectura Vehicular Convergente (C-ITS / C-V2X + MEC / VLC)', 40, 44);
+
+  const modeNames = {
+    human: 'Conductores Humanos (Sin V2X · Retardo ~1,4 s)',
+    itsg5: 'ETSI ITS-G5 (IEEE 802.11p CSMA/CA)',
+    convergent: 'Arquitectura Convergente Ganadora (ETSI C-ITS + 3GPP C-V2X PC5/MEC + VLC)'
+  };
+  const m = computeMetrics();
+  ctx.fillStyle = '#475569';
+  ctx.font = '14px sans-serif';
+  ctx.fillText(`Modo evaluado: ${modeNames[mode]} | Velocidad: ${v0_kmh} km/h | Densidad: ${densityN} veh | Entorno: ${inTunnel ? 'Túnel (VLC Activo)' : 'Autopista Abierta'}`, 40, 70);
+  ctx.fillText(`KPIs obtenidos -> Latencia E2E: ${m.latency_ms.toFixed(1)} ms | Fiabilidad PRR: ${m.prr.toFixed(2)}% | Doppler relativo: ${Math.round(m.fd_opp)} Hz`, 40, 92);
+
+  // Sub-canvases
+  const c1 = document.createElement('canvas'); c1.width = 640; c1.height = 360;
+  const c2 = document.createElement('canvas'); c2.width = 640; c2.height = 360;
+  const c3 = document.createElement('canvas'); c3.width = 1320; c3.height = 380;
+
+  renderChartSpeed(c1, true);
+  renderChartDist(c2, true);
+  renderChartMac(c3, true);
+
+  ctx.drawImage(c1, 40, 115);
+  ctx.drawImage(c2, 720, 115);
+  ctx.drawImage(c3, 40, 500);
+
+  // Borders around charts
+  ctx.strokeStyle = '#cbd5e1';
+  ctx.lineWidth = 1.5;
+  ctx.strokeRect(40, 115, 640, 360);
+  ctx.strokeRect(720, 115, 640, 360);
+  ctx.strokeRect(40, 500, 1320, 380);
+
+  const link = document.createElement('a');
+  link.download = `simulacion_v2x_${mode}_${densityN}veh.png`;
+  link.href = expCanvas.toDataURL('image/png');
+  link.click();
+}
+
+// ================= UI INTERACTIONS & LOOP =================
+function setMode(newMode) {
+  mode = newMode;
+  document.querySelectorAll('.mode-btn').forEach(b => b.classList.remove('active'));
+  document.getElementById('btn-' + newMode).classList.add('active');
+  resetSim();
+}
+
+function updateParams() {
+  v0_kmh = parseInt(document.getElementById('slider-speed').value, 10);
+  densityN = parseInt(document.getElementById('slider-density').value, 10);
+  document.getElementById('val-speed').textContent = v0_kmh + ' km/h';
+  document.getElementById('val-density').textContent = densityN + ' veh';
+  updateKPIs();
+  if (!brakeTriggered) {
+    const v0 = v0_kmh / 3.6;
+    cars.forEach(c => { c.v = v0; });
+  }
+}
+
+function triggerBrake() {
+  if (!brakeTriggered) {
+    brakeTriggered = true;
+    brakeTime = simTime;
+  }
+}
+
+function toggleTunnel() {
+  inTunnel = !inTunnel;
+  const btn = document.getElementById('btn-tunnel');
+  if (inTunnel) {
+    btn.classList.add('active');
+    btn.textContent = '🛣️ Salir del Túnel (Restaurar GNSS y 5G Uu)';
+  } else {
+    btn.classList.remove('active');
+    btn.textContent = '🚇 Entrar en Túnel (Cortar GNSS y 5G Uu)';
+  }
+  updateKPIs();
+}
+
+function resetSim() {
+  initCars();
+  updateKPIs();
+}
+
+let lastTimestamp = null;
+function loop(timestamp) {
+  if (!lastTimestamp) lastTimestamp = timestamp;
+  const dt = Math.min(0.05, (timestamp - lastTimestamp) / 1000);
+  lastTimestamp = timestamp;
+
+  stepPhysics(dt);
+  drawRoadScene();
+  renderChartSpeed(document.getElementById('chartSpeed'));
+  renderChartDist(document.getElementById('chartDist'));
+  renderChartMac(document.getElementById('chartMac'));
+
+  requestAnimationFrame(loop);
+}
+
+// Init
+initCars();
+updateKPIs();
+requestAnimationFrame(loop);
+</script>
+</body>
+</html>
